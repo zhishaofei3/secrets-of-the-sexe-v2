@@ -1,4 +1,5 @@
 node_modules/
 temp/
 output/
+bg_videos/
 .DS_Store

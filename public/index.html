@@ -20,7 +20,7 @@
             max-width: 1400px;
             margin: 0 auto;
             display: grid;
-            grid-template-columns: 350px 1fr;
+            grid-template-columns: 380px 1fr;
             gap: 20px;
         }
         h1 {
@@ -37,7 +37,7 @@
         h2 {
             margin-bottom: 15px;
             font-size: 18px;
-            color: #0f3460;
+            color: #e94560;
         }
         .form-group {
             margin-bottom: 18px;
@@ -47,7 +47,7 @@
             margin-bottom: 6px;
             font-size: 14px;
         }
-        select, input[type="text"], input[type="number"], textarea {
+        select, input[type="text"], input[type="number"], input[type="password"], textarea {
             width: 100%;
             padding: 10px;
             border-radius: 8px;
@@ -58,7 +58,7 @@
         }
         textarea {
             resize: vertical;
-            min-height: 120px;
+            min-height: 80px;
         }
         .video-preview {
             position: relative;
@@ -120,6 +120,7 @@
         button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+            transform: none;
         }
         .status {
             margin-top: 15px;
@@ -127,16 +128,11 @@
             border-radius: 8px;
             background: #1a1a2e;
             text-align: center;
+            font-size: 14px;
         }
-        .success {
-            color: #4ade80;
-        }
-        .error {
-            color: #ef4444;
-        }
-        .info {
-            color: #60a5fa;
-        }
+        .success { color: #4ade80; }
+        .error { color: #ef4444; }
+        .info { color: #60a5fa; }
         .download-link {
             display: none;
             margin-top: 10px;
@@ -149,6 +145,45 @@
         .download-link a:hover {
             text-decoration: underline;
         }
+        .ai-section {
+            border: 1px solid #e94560;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 18px;
+            background: rgba(233, 69, 96, 0.05);
+        }
+        .ai-section h2 {
+            color: #e94560;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            margin-top: 8px;
+            font-size: 14px;
+            padding: 10px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #1a1a2e;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+            display: none;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #4ade80);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        .divider {
+            border: none;
+            border-top: 1px solid #0f3460;
+            margin: 15px 0;
+        }
     </style>
 </head>
 <body>
@@ -156,11 +191,34 @@
         <h1>🎬 视频生成器</h1>
         
         <div class="panel">
-            <h2>📹 选择背景视频</h2>
+            <div class="ai-section">
+                <h2>🤖 AI 视频生成（ComfyUI + Wan2.1）</h2>
+                <div class="form-group">
+                    <label for="comfyui-url">ComfyUI 服务地址</label>
+                    <input type="text" id="comfyui-url" value="http://127.0.0.1:8188" placeholder="http://127.0.0.1:8188">
+                </div>
+                <div class="form-group">
+                    <label for="video-prompt">视频提示词</label>
+                    <textarea id="video-prompt" rows="3" placeholder="描述你想生成的背景视频内容，例如：浪漫的星空下，两个人在月光下漫步">浪漫的星空下，两个人在月光下漫步</textarea>
+                </div>
+                <div class="form-group">
+                    <label>视频帧数 <span id="frames-value">33</span> 帧（约5秒）</label>
+                    <div class="slider-group">
+                        <input type="range" id="video-frames" min="9" max="81" step="4" value="33">
+                    </div>
+                </div>
+                <button class="btn-secondary" id="generate-bg-btn">🎨 生成AI背景视频</button>
+                <div class="progress-bar" id="ai-progress"><div class="fill" id="ai-progress-fill"></div></div>
+                <div id="ai-status" class="status info" style="margin-top:8px;font-size:12px;">输入提示词后点击生成</div>
+            </div>
+
+            <hr class="divider">
+
+            <h2>📹 背景视频</h2>
             <div class="form-group">
-                <label for="background-video">背景视频</label>
+                <label for="background-video">选择背景视频</label>
                 <select id="background-video">
-                    <option value="test.mp4">test.mp4</option>
+                    <option value="test.mp4">test.mp4（本地）</option>
                 </select>
             </div>
             
@@ -181,7 +239,6 @@
                     <span class="value" id="font-size-value">20</span>
                 </div>
             </div>
-            
             <div class="form-group">
                 <label>文本区域宽度</label>
                 <div class="slider-group">
@@ -189,7 +246,6 @@
                     <span class="value" id="box-width-value">300</span>
                 </div>
             </div>
-            
             <div class="form-group">
                 <label>文本区域高度</label>
                 <div class="slider-group">
@@ -206,7 +262,6 @@
                     <span class="value" id="position-x-value">26</span>
                 </div>
             </div>
-            
             <div class="form-group">
                 <label>Y 坐标</label>
                 <div class="slider-group">
@@ -215,7 +270,7 @@
                 </div>
             </div>
             
-            <button id="generate-btn">🚀 生成视频</button>
+            <button id="generate-btn">🚀 生成最终视频</button>
             <div id="status" class="status info">准备就绪</div>
             <div id="download-link" class="download-link">
                 <a href="#" id="download-a">📥 下载生成的视频</a>
@@ -254,7 +309,10 @@
         const downloadLink = document.getElementById('download-link');
         const downloadA = document.getElementById('download-a');
         const generateBtn = document.getElementById('generate-btn');
-        
+        const generateBgBtn = document.getElementById('generate-bg-btn');
+        const aiStatus = document.getElementById('ai-status');
+        const aiProgress = document.getElementById('ai-progress');
+        const aiProgressFill = document.getElementById('ai-progress-fill');
         const backgroundSelect = document.getElementById('background-video');
         const textContentInput = document.getElementById('text-content');
         const fontSizeSlider = document.getElementById('font-size');
@@ -262,13 +320,20 @@
         const boxHeightSlider = document.getElementById('box-height');
         const positionXSlider = document.getElementById('position-x');
         const positionYSlider = document.getElementById('position-y');
-        
         const fontSizeValue = document.getElementById('font-size-value');
         const boxWidthValue = document.getElementById('box-width-value');
         const boxHeightValue = document.getElementById('box-height-value');
         const positionXValue = document.getElementById('position-x-value');
         const positionYValue = document.getElementById('position-y-value');
         
+        const videoFramesSlider = document.getElementById('video-frames');
+        const videoFramesValue = document.getElementById('frames-value');
+        const comfyuiUrlInput = document.getElementById('comfyui-url');
+
+        videoFramesSlider.addEventListener('input', (e) => {
+            videoFramesValue.textContent = e.target.value;
+        });
+
         function updateVideoSource() {
             bgVideo.src = `/videos/${settings.backgroundVideo}`;
         }
@@ -280,13 +345,11 @@
             textOverlay.style.height = settings.boxHeight + 'px';
             textOverlay.style.left = settings.positionX + 'px';
             textOverlay.style.top = settings.positionY + 'px';
-            
             fontSizeValue.textContent = settings.fontSize;
             boxWidthValue.textContent = settings.boxWidth;
             boxHeightValue.textContent = settings.boxHeight;
             positionXValue.textContent = settings.positionX;
             positionYValue.textContent = settings.positionY;
-            
             fontSizeSlider.value = settings.fontSize;
             boxWidthSlider.value = settings.boxWidth;
             boxHeightSlider.value = settings.boxHeight;
@@ -294,40 +357,26 @@
             positionYSlider.value = settings.positionY;
         }
         
+        function addBackgroundOption(filename, label) {
+            const option = document.createElement('option');
+            option.value = filename;
+            option.textContent = label;
+            backgroundSelect.appendChild(option);
+            backgroundSelect.value = filename;
+            settings.backgroundVideo = filename;
+            updateVideoSource();
+        }
+
         backgroundSelect.addEventListener('change', (e) => {
             settings.backgroundVideo = e.target.value;
             updateVideoSource();
         });
-        
-        textContentInput.addEventListener('input', (e) => {
-            settings.textContent = e.target.value;
-            updatePreview();
-        });
-        
-        fontSizeSlider.addEventListener('input', (e) => {
-            settings.fontSize = parseInt(e.target.value);
-            updatePreview();
-        });
-        
-        boxWidthSlider.addEventListener('input', (e) => {
-            settings.boxWidth = parseInt(e.target.value);
-            updatePreview();
-        });
-        
-        boxHeightSlider.addEventListener('input', (e) => {
-            settings.boxHeight = parseInt(e.target.value);
-            updatePreview();
-        });
-        
-        positionXSlider.addEventListener('input', (e) => {
-            settings.positionX = parseInt(e.target.value);
-            updatePreview();
-        });
-        
-        positionYSlider.addEventListener('input', (e) => {
-            settings.positionY = parseInt(e.target.value);
-            updatePreview();
-        });
+        textContentInput.addEventListener('input', () => { updatePreview(); });
+        fontSizeSlider.addEventListener('input', (e) => { settings.fontSize = parseInt(e.target.value); updatePreview(); });
+        boxWidthSlider.addEventListener('input', (e) => { settings.boxWidth = parseInt(e.target.value); updatePreview(); });
+        boxHeightSlider.addEventListener('input', (e) => { settings.boxHeight = parseInt(e.target.value); updatePreview(); });
+        positionXSlider.addEventListener('input', (e) => { settings.positionX = parseInt(e.target.value); updatePreview(); });
+        positionYSlider.addEventListener('input', (e) => { settings.positionY = parseInt(e.target.value); updatePreview(); });
         
         let isDragging = false;
         let dragOffsetX, dragOffsetY;
@@ -335,28 +384,21 @@
         textOverlay.addEventListener('mousedown', (e) => {
             isDragging = true;
             textOverlay.classList.add('dragging');
-            
             const rect = textOverlay.getBoundingClientRect();
             dragOffsetX = e.clientX - rect.left;
             dragOffsetY = e.clientY - rect.top;
-            
             e.preventDefault();
         });
         
         document.addEventListener('mousemove', (e) => {
             if (!isDragging) return;
-            
             const previewRect = document.getElementById('video-preview').getBoundingClientRect();
-            
             let newX = e.clientX - previewRect.left - dragOffsetX;
             let newY = e.clientY - previewRect.top - dragOffsetY;
-            
             newX = Math.max(0, Math.min(newX, 352 - settings.boxWidth));
             newY = Math.max(0, Math.min(newY, 288 - settings.boxHeight));
-            
             settings.positionX = Math.round(newX);
             settings.positionY = Math.round(newY);
-            
             updatePreview();
         });
         
@@ -366,10 +408,106 @@
                 textOverlay.classList.remove('dragging');
             }
         });
+
+        // AI 背景视频生成 (ComfyUI)
+        generateBgBtn.addEventListener('click', async () => {
+            const comfyuiUrl = comfyuiUrlInput.value.trim().replace(/\/+$/, '');
+            const prompt = document.getElementById('video-prompt').value.trim();
+            const frames = parseInt(videoFramesSlider.value);
+            
+            if (!comfyuiUrl) {
+                aiStatus.textContent = '❌ 请输入 ComfyUI 服务地址';
+                aiStatus.className = 'status error';
+                return;
+            }
+            if (!prompt) {
+                aiStatus.textContent = '❌ 请输入视频提示词';
+                aiStatus.className = 'status error';
+                return;
+            }
+            
+            generateBgBtn.disabled = true;
+            aiProgress.style.display = 'block';
+            aiProgressFill.style.width = '5%';
+            aiStatus.textContent = '⏳ 正在提交 ComfyUI 任务...';
+            aiStatus.className = 'status info';
+            
+            try {
+                const response = await fetch('/generate-bg-video', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ comfyuiUrl, prompt, frames })
+                });
+                const data = await response.json();
+                
+                if (!data.success) {
+                    aiStatus.textContent = '❌ ' + data.error;
+                    aiStatus.className = 'status error';
+                    generateBgBtn.disabled = false;
+                    aiProgress.style.display = 'none';
+                    return;
+                }
+                
+                const promptId = data.promptId;
+                aiStatus.textContent = '⏳ 任务已提交，ComfyUI 正在生成...';
+                aiProgressFill.style.width = '15%';
+                
+                const pollInterval = setInterval(async () => {
+                    try {
+                        const pollRes = await fetch(`/poll-bg-video?promptId=${promptId}&comfyuiUrl=${encodeURIComponent(comfyuiUrl)}`);
+                        const pollData = await pollRes.json();
+                        
+                        if (pollData.status === 'completed') {
+                            clearInterval(pollInterval);
+                            aiProgressFill.style.width = '95%';
+                            aiStatus.textContent = '⏳ 视频已生成，正在保存...';
+                            
+                            const saveRes = await fetch('/save-bg-video', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ comfyuiUrl, outputs: pollData.outputs })
+                            });
+                            const saveData = await saveRes.json();
+                            
+                            if (saveData.success) {
+                                aiProgressFill.style.width = '100%';
+                                aiStatus.textContent = '✅ AI背景视频已生成！';
+                                aiStatus.className = 'status success';
+                                addBackgroundOption(saveData.filename, '🎨 ' + saveData.filename);
+                            } else {
+                                aiStatus.textContent = '❌ 保存失败: ' + saveData.error;
+                                aiStatus.className = 'status error';
+                            }
+                            generateBgBtn.disabled = false;
+                        } else if (pollData.status === 'failed') {
+                            clearInterval(pollInterval);
+                            aiStatus.textContent = '❌ 生成失败: ' + (pollData.message || '未知错误');
+                            aiStatus.className = 'status error';
+                            generateBgBtn.disabled = false;
+                            aiProgress.style.display = 'none';
+                        } else {
+                            const progress = Math.min(15 + (pollData.progress || 0) * 0.75, 90);
+                            aiProgressFill.style.width = progress + '%';
+                            const stepInfo = pollData.currentStep ? ` (步骤 ${pollData.currentStep})` : '';
+                            aiStatus.textContent = `⏳ 生成中... ${Math.round(pollData.progress || 0)}%${stepInfo}`;
+                        }
+                    } catch (e) {
+                        // 轮询出错，继续
+                    }
+                }, 3000);
+                
+            } catch (error) {
+                aiStatus.textContent = '❌ 网络错误: ' + error.message;
+                aiStatus.className = 'status error';
+                generateBgBtn.disabled = false;
+                aiProgress.style.display = 'none';
+            }
+        });
         
+        // 生成最终视频
         generateBtn.addEventListener('click', async () => {
             generateBtn.disabled = true;
-            statusDiv.textContent = '正在生成视频...';
+            statusDiv.textContent = '⏳ 正在生成视频...';
             statusDiv.className = 'status info';
             downloadLink.style.display = 'none';
             
@@ -387,9 +525,7 @@
                         positionY: settings.positionY
                     })
                 });
-                
                 const data = await response.json();
-                
                 if (data.success) {
                     statusDiv.textContent = '✅ 视频生成成功！';
                     statusDiv.className = 'status success';
@@ -403,7 +539,6 @@
                 statusDiv.textContent = '❌ 网络错误: ' + error.message;
                 statusDiv.className = 'status error';
             }
-            
             generateBtn.disabled = false;
         });
         
